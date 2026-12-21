@@ -305,8 +305,9 @@ async function send(){
   }catch(e){alert(e.message)}finally{document.getElementById('btnSend').disabled=false}
 }
 function item(t){
+  const nw=t.isNew?' <span style="display:inline-flex;align-items:center;gap:5px;color:#DC3545;font-size:11px;font-weight:700;vertical-align:middle"><span style="width:8px;height:8px;background:#DC3545;border-radius:50%;display:inline-block"></span>Nouveau</span>':'';
   return '<div class="row tl"><span class="ic" style="background:var(--'+(t.status==="Résolu"?'ok':(t.status==="Reçu"||t.status==="En attente validation")?'muted':'warn')+')"></span>'+
-  '<span><b>'+esc(t.id)+'</b> — '+esc(t.cat)+(t.urg?' <span class="muted">('+esc(t.urg)+')</span>':'')+'<br><span class="muted">'+esc(t.desc||'')+' · '+esc(t.date)+(t.prov?' · Intervenant : '+esc(t.prov):'')+(t.planned?' · Prévu : '+esc(t.planned):'')+(t.closed?' · Terminé : '+esc(t.closed):'')+(t.photos?' · '+t.photos+' photo(s)':'')+'</span></span>'+
+  '<span><b>'+esc(t.id)+'</b>'+nw+' — '+esc(t.cat)+(t.urg?' <span class="muted">('+esc(t.urg)+')</span>':'')+'<br><span class="muted">'+esc(t.desc||'')+' · '+esc(t.date)+(t.prov?' · Intervenant : '+esc(t.prov):'')+(t.planned?' · Prévu : '+esc(t.planned):'')+(t.closed?' · Terminé : '+esc(t.closed):'')+(t.photos?' · '+t.photos+' photo(s)':'')+'</span></span>'+
   '<span class="st"><span class="badge '+badge(t.status)+'">'+esc(t.status)+'</span></span></div>';
 }
 let cache=[];
@@ -316,6 +317,7 @@ async function render(){
   const cur=cache.filter(t=>t.status!=="Résolu"),past=cache.filter(t=>t.status==="Résolu");
   document.getElementById('curList').innerHTML=cur.length?cur.map(item).join(''):'<p class="muted">Aucune intervention en cours.</p>';
   document.getElementById('pastList').innerHTML=past.length?past.map(item).join(''):'<p class="muted">Aucune intervention passée.</p>';
+  if(cache.some(t=>t.isNew)){api('/api/monlot/seen',{token}).catch(()=>{})} // point « nouveau » levé une fois consulté
 }
 </script>
 <div class="qsafe" title="Données chiffrées AES-256-GCM — cryptographie résistante au quantique" onclick="void 0">
