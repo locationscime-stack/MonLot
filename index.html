@@ -73,6 +73,7 @@ textarea{min-height:90px;resize:vertical}
     <button data-p="new">Nouvelle demande</button>
     <button data-p="current" class="on">En cours</button>
     <button data-p="pay">Paiements</button>
+    <button data-p="edl">État des lieux</button>
     <button data-p="past">Historique</button>
   </nav>
 </header>
@@ -157,6 +158,13 @@ textarea{min-height:90px;resize:vertical}
   <button class="btn2" onclick="show('pay')">Retour</button>
 </section>
 
+<section class="page" id="p-edl">
+  <h1>État des lieux</h1>
+  <p class="lead" id="lead4"></p>
+  <div class="panel" id="edlBox"></div>
+  <button class="btn2" onclick="show('current')">Retour</button>
+</section>
+
 <section class="page" id="p-past">
   <h1>Historique des interventions</h1>
   <p class="lead">Interventions terminées de votre logement.</p>
@@ -213,7 +221,8 @@ function logout(){token=null;info=null;document.getElementById('nav').style.disp
 function show(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById('p-'+p).classList.add('on');
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0);
  if(token&&(p==='current'||p==='past'))render();
- if(token&&p==='pay')loadPay();}
+ if(token&&p==='pay')loadPay();
+ if(token&&p==='edl')loadEdl();}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)});
 document.getElementById('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
  document.querySelectorAll('#chips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');cat=c.dataset.v});
@@ -228,6 +237,18 @@ document.getElementById('fi').addEventListener('change',async e=>{
   }
 });
 let PAY=null;
+async function loadEdl(){
+  try{
+    const e=await api('/api/monlot/edl?token='+encodeURIComponent(token));
+    document.getElementById('lead4').textContent=e.addr;
+    const paras=(e.edl||'').split('. ').map(s=>s.trim()).filter(Boolean);
+    document.getElementById('edlBox').innerHTML=
+      (e.edlDate?'<p class="muted" style="margin-bottom:10px">État des lieux d\'entrée du '+esc(e.edlDate)+'</p>':'')+
+      (paras.length?paras.map(p=>'<div class="row tl"><span class="ic" style="background:var(--ok)"></span><span>'+esc(p.replace(/\.$/,''))+'.</span></div>').join(''):'<p class="muted">'+esc(e.edl||'')+'</p>');
+  }catch(err){
+    document.getElementById('edlBox').innerHTML='<p class="muted">'+esc(err.message)+'</p>';
+  }
+}
 async function loadPay(){
   try{PAY=await api('/api/monlot/payments?token='+encodeURIComponent(token))}
   catch(e){document.getElementById('payList').innerHTML='<p class="muted">'+esc(e.message)+'</p>';PAY=null;return}
