@@ -64,6 +64,8 @@ textarea{min-height:90px;resize:vertical}
 .attest th{background:#eee}
 @media print{body{background:#fff}header,nav,.bottom-bar,footer,.btn,.btn2{display:none!important}.page{display:none!important}#p-attest{display:block!important}.attest{padding:0}}
 .err{color:var(--danger);font-size:12px;margin-top:6px;display:none}
+.qsafe{position:fixed;left:10px;bottom:10px;z-index:60;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;background:rgba(30,30,30,.9);border:1px solid #3A3A3A;border-radius:10px;color:#B0B0B0;font-size:10px;font-weight:600;letter-spacing:.4px;cursor:default;user-select:none;backdrop-filter:blur(4px)}
+@media print{.qsafe{display:none!important}}
 </style>
 </head>
 <body>
@@ -306,5 +308,14 @@ async function render(){
   document.getElementById('pastList').innerHTML=past.length?past.map(item).join(''):'<p class="muted">Aucune intervention passée.</p>';
 }
 </script>
+<div class="qsafe" title="Données chiffrées AES-256-GCM — cryptographie résistante au quantique" onclick="void 0">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+    <path d="M12 2l8 3v6c0 5-3.5 8.5-8 11-4.5-2.5-8-6-8-11V5l8-3z" fill="rgba(255,193,7,.12)" stroke="#FFC107" stroke-width="1.4"/>
+    <circle cx="12" cy="12" r="1.6" fill="#FFC107"/>
+    <ellipse cx="12" cy="12" rx="7" ry="2.6" stroke="#FFC107" stroke-width="1" transform="rotate(30 12 12)"/>
+    <ellipse cx="12" cy="12" rx="7" ry="2.6" stroke="#FFC107" stroke-width="1" transform="rotate(-30 12 12)"/>
+  </svg>
+  <span>Quantum&nbsp;Safe</span>
+</div>
 </body>
 </html>
