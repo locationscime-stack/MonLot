@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MonLot — Locataires SCI Meyer</title>
+<title>MonLot — Espace locataires</title>
 <style>
 :root{--primary:#FF6B35;--secondary:#2C3E50;--bg:#121212;--card:#1E1E1E;--card2:#2A2A2A;--text:#FFF;--text2:#B0B0B0;--muted:#808080;--ok:#28A745;--warn:#FFC107;--danger:#DC3545;--border:#3A3A3A;--r:12px;--shadow:0 4px 12px rgba(0,0,0,.3);--tr:all .3s ease}
 *{margin:0;padding:0;box-sizing:border-box}
@@ -297,7 +297,7 @@ async function loadPay(){
 }
 async function attest(){
   if(!PAY||!PAY.canAttest)return;
-  const sci=PAY.sci==='MR'?'SCI Meyer Romain':'SCI Meyer Bertrand';
+  const sci=PAY.sci||'';
   const d=new Date().toLocaleDateString('fr-FR');
   const rows=PAY.months.map(m=>{
     const label=new Date(m.month+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
@@ -305,7 +305,8 @@ async function attest(){
   }).join('');
   document.getElementById('attestBox').innerHTML='<div class="attest">'+
    '<h2>Attestation de paiement de loyer</h2>'+
-   '<p>Je soussigné, gérant de la <b>'+sci+'</b>, atteste avoir reçu de <b>'+esc(PAY.tenant)+'</b>, locataire du logement situé '+esc(PAY.addr)+', le règlement intégral des loyers et charges pour les trois derniers mois :</p>'+
+   '<p>Je soussigné, gérant de <b>'+esc(sci)+'</b>'+(PAY.forme?', '+esc(PAY.forme):'')+', atteste avoir reçu de <b>'+esc(PAY.tenant)+'</b>, locataire du logement situé '+esc(PAY.addr)+', le règlement intégral des loyers et charges pour les trois derniers mois :</p>'+
+   (PAY.rcs?'<p style="font-size:12px">RCS : '+esc(PAY.rcs)+'</p>':'')+
    '<table><thead><tr><th>Mois</th><th>Montant encaissé</th></tr></thead><tbody>'+rows+'</tbody></table>'+
    '<p>Soit un loyer mensuel de '+(PAY.loyer+PAY.charges).toLocaleString('fr-FR',{minimumFractionDigits:2})+' € (loyer '+PAY.loyer.toLocaleString('fr-FR',{minimumFractionDigits:2})+' € + charges '+PAY.charges.toLocaleString('fr-FR',{minimumFractionDigits:2})+' €).</p>'+
    '<p>Cette attestation est délivrée à l\'intéressé(e) pour faire valoir ce que de droit.</p>'+
