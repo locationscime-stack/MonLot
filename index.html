@@ -76,6 +76,7 @@ textarea{min-height:90px;resize:vertical}
     <button data-p="current" class="on">En cours</button>
     <button data-p="pay">Paiements</button>
     <button data-p="edl">État des lieux</button>
+    <button onclick="if(confirm('Quitter votre espace ?'))logout()" style="color:var(--danger)">Quitter</button>
     <button data-p="past">Historique</button>
   </nav>
 </header>
