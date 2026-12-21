@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: monlot
+    runtime: node
+    plan: starter
+    buildCommand: echo "aucun build, zéro dépendance"
+    startCommand: node server.js
+    envVars:
+      - key: SCI_API_URL
+        sync: false
+      - key: MONLOT_API_KEY
+        sync: false

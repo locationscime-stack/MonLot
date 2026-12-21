@@ -34,14 +34,12 @@ textarea{min-height:90px;resize:vertical}
 .ic{width:10px;height:10px;border-radius:50%;flex:none}
 .btn{width:100%;background:var(--primary);border:none;color:#fff;border-radius:var(--r);padding:12px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:var(--tr);margin-top:8px}
 .btn:hover{background:#E85A28}
+.btn:disabled{opacity:.6;cursor:wait}
 .btn2{width:100%;background:transparent;border:1px solid var(--border);color:var(--text2);border-radius:var(--r);padding:11px;font-size:14px;font-family:inherit;cursor:pointer;margin-top:10px;transition:var(--tr)}
 .btn2:hover{color:var(--text)}
 .drop{border:2px dashed var(--border);border-radius:var(--r);padding:20px;text-align:center;color:var(--muted);font-size:14px;transition:var(--tr)}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .thumbs img{width:88px;height:66px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
-.prog{display:flex;gap:6px;justify-content:center;margin:16px 0 24px}
-.prog span{width:26px;height:4px;border-radius:2px;background:var(--card2)}
-.prog .on{background:var(--primary)}
 .badge{font-size:11px;font-weight:600;border-radius:8px;padding:2px 8px;white-space:nowrap}
 .b-ok{background:rgba(40,167,69,.15);color:var(--ok)}
 .b-w{background:rgba(255,193,7,.15);color:var(--warn)}
@@ -51,8 +49,6 @@ textarea{min-height:90px;resize:vertical}
 .tl:last-child{border:none}
 .tl .st{margin-left:auto;flex:none}
 .row{display:flex;align-items:center;gap:12px}
-.tick{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);font-size:14px}
-.tick:last-child{border:none}
 .muted{color:var(--muted);font-size:12px}
 .ok-box{text-align:center;padding:32px 16px}
 .ok-box svg{width:56px;height:56px;color:var(--ok);margin-bottom:14px}
@@ -84,7 +80,8 @@ textarea{min-height:90px;resize:vertical}
       <div class="field"><label for="code">Code locataire</label><input id="code" type="password" placeholder="••••"></div>
     </div>
     <div class="err" id="err">Code logement ou code locataire invalide.</div>
-    <button class="btn" onclick="login()">Accéder</button>
+    <div class="err" id="err2" style="display:none">Service momentanément indisponible, réessayez.</div>
+    <button class="btn" id="btnLogin" onclick="login()">Accéder</button>
     <p class="muted" style="margin-top:10px;text-align:center">Codes communiqués à la signature du bail.</p>
   </div>
 </section>
@@ -95,7 +92,7 @@ textarea{min-height:90px;resize:vertical}
   <div class="panel">
     <h2>Catégorie</h2>
     <div class="chips" id="chips">
-      <button class="chip" data-v="Plomberie">Plomberie</button>
+      <button class="chip on" data-v="Plomberie">Plomberie</button>
       <button class="chip" data-v="Chauffage / eau chaude">Chauffage / eau chaude</button>
       <button class="chip" data-v="Électricité">Électricité</button>
       <button class="chip" data-v="Porte / serrurerie">Porte / serrurerie</button>
@@ -124,7 +121,7 @@ textarea{min-height:90px;resize:vertical}
     </div>
     <div class="thumbs" id="thumbs"></div>
   </div>
-  <button class="btn" onclick="send()">Envoyer ma demande</button>
+  <button class="btn" id="btnSend" onclick="send()">Envoyer ma demande</button>
   <button class="btn2" onclick="show('current')">Retour</button>
 </section>
 
@@ -151,85 +148,83 @@ textarea{min-height:90px;resize:vertical}
     <p class="muted" style="margin-top:14px">Le suivi complet apparaît dans « En cours ».</p>
     <button class="btn" onclick="show('current')">Voir le suivi</button>
     <button class="btn2" onclick="show('new')">Nouvelle demande</button>
-    <button class="btn2" onclick="show('current')">Retour</button>
   </div>
 </section>
 
 </main>
 <script>
-/* Table de référence : code logement -> logement + locataire + code d'accès.
-   Alimentée depuis l'app bailleur (table Biens). Aucune donnée financière.
-   Codes d'accès à définir avant déploiement (placeholder 2026). */
-const LOTS={
- MR144:{addr:"14 rue des Romains, Amnéville (Lot 4)",type:"Appartement 63,61 m² — nu",tenant:"A. Royer / T. Niesser",mgr:"Direct",code:"2026"},
- MR141:{addr:"14 rue des Romains, Amnéville (Appt 1)",type:"Appartement 41,23 m² — nu",tenant:"J. Corps / J. François",mgr:"Direct",code:"2026"},
- MR142:{addr:"14 rue des Romains, Amnéville (Appt 2)",type:"Appartement 73,75 m² — nu",tenant:"D. Claudel",mgr:"Direct",code:"2026"},
- MR143:{addr:"14 rue des Romains, Amnéville (Appt 3)",type:"Appartement 38,88 m² — meublé",tenant:"A. Weber",mgr:"Laforêt",code:"2026"},
- MR145:{addr:"14 rue des Romains, Amnéville (Studio 5)",type:"Studio 26,30 m² — meublé",tenant:"K. Gibier",mgr:"Laforêt",code:"2026"},
- MR146:{addr:"14 rue des Romains, Amnéville (Appt 6)",type:"Appartement 38,44 m² — meublé",tenant:"R. Dorego",mgr:"Laforêt",code:"2026"},
- MB24:{addr:"9 rue Lucien Quarante, Metz (Appt 24)",type:"Appartement 48,24 m² — nu",tenant:"W. Farhat",mgr:"Direct",code:"2026"},
- MB39:{addr:"14 rue Louis Bertrand, Metz (3e ét.)",type:"Appartement 30,69 m² — nu",tenant:"T. Frosio",mgr:"Direct",code:"2026"},
- MB81:{addr:"9 rue Lucien Quarante, Metz (46,17 m²)",type:"Appartement — nu, colocation",tenant:"A. Dutertre / J. Funk",mgr:"Direct",code:"2026"},
- MB99:{addr:"11 rue Lucien Quarante, Metz (32,33 m²)",type:"Appartement — nu",tenant:"S. Comerci",mgr:"MEG",code:"2026"},
- MB39P:{addr:"14 rue Louis Bertrand, Metz (garage 57)",type:"Garage",tenant:"M. Schmitz",mgr:"Direct",code:"2026"},
- MB55:{addr:"14 rue Louis Bertrand, Metz (garage 55)",type:"Garage",tenant:"X. Scheer",mgr:"Direct",code:"2026"}
-};
-let lot=null, cat="Plomberie", urg="À planifier";
-/* Tickets v1 : mock + localStorage par lot. Statuts : reçu / en cours / planifié / résolu. */
-const MOCK={
- MR144:[
-  {id:"#002",cat:"Serrurerie",urg:"À planifier",desc:"Cylindre porte d'entrée dur",date:"02/11/2026",status:"En cours",prov:"Serrurier Amnéville",planned:"27/12/2026"},
-  {id:"#001",cat:"Plomberie",urg:"Urgent",desc:"Fuite sous évier cuisine",date:"14/10/2026",status:"Résolu",prov:"Laforêt",planned:"16/10/2026",closed:"19/10/2026"}
- ]
-};
-function tickets(){try{return JSON.parse(localStorage.getItem('ml_'+lot)||'[]')}catch(e){return[]}}
-function save(t){localStorage.setItem('ml_'+lot,JSON.stringify(t))}
-function badge(s){return s==="Résolu"?'b-ok':(s==="En cours"||s==="Planifié")?'b-w':s==="Reçu"?'b-m':'b-d'}
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function login(){
-  const l=document.getElementById('lot').value.trim().toUpperCase(), c=document.getElementById('code').value.trim();
-  const o=LOTS[l];
-  if(!o||o.code!==c){document.getElementById('err').style.display='block';return}
-  lot=l; document.getElementById('err').style.display='none';
-  document.getElementById('nav').style.display='flex';
-  document.getElementById('lead').textContent=o.addr+" — "+o.type;
-  document.getElementById('lead2').textContent=o.addr;
-  render(); show('current');
+/* MonLot v2 — connecté à l'API SCI-App (tickets et statuts en temps réel).
+   La table de référence (code logement → logement + locataire + code d'accès)
+   vit côté serveur bailleur ; le navigateur ne reçoit que les données du lot
+   authentifié. Aucune donnée financière. */
+let token=null, info=null, cat="Plomberie", urg="À planifier", photos=[];
+async function api(path, data){
+  const r = await fetch(path, data ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)} : undefined);
+  const j = await r.json().catch(()=>({error:"Réponse invalide"}));
+  if(!r.ok) throw new Error(j.error || "Erreur "+r.status);
+  return j;
 }
-function logout(){lot=null;document.getElementById('nav').style.display='none';show('access')}
+function badge(s){return s==="Résolu"?'b-ok':(s==="En cours"||s==="Planifié")?'b-w':(s==="Reçu"||s==="En attente validation")?'b-m':'b-d'}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function login(){
+  const lot=document.getElementById('lot').value.trim().toUpperCase(), code=document.getElementById('code').value.trim();
+  if(!lot||!code){document.getElementById('err').style.display='block';return}
+  document.getElementById('err').style.display='none';
+  document.getElementById('err2').style.display='none';
+  document.getElementById('btnLogin').disabled=true;
+  try{
+    info=await api('/api/monlot/auth',{lot,code});
+    token=info.token;
+    document.getElementById('nav').style.display='flex';
+    document.getElementById('lead').textContent=info.addr+" — "+info.type;
+    document.getElementById('lead2').textContent=info.addr;
+    await render(); show('current');
+  }catch(e){
+    if(/indisponible|invalide/.test(e.message)&&/Réponse|indisponible|configuré/.test(e.message)){document.getElementById('err2').style.display='block'}
+    else{document.getElementById('err').textContent=e.message;document.getElementById('err').style.display='block'}
+  }finally{document.getElementById('btnLogin').disabled=false}
+}
+function logout(){token=null;info=null;document.getElementById('nav').style.display='none';show('access')}
 function show(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById('p-'+p).classList.add('on');
- document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0)}
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0);
+ if(token&&(p==='current'||p==='past'))render();}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)});
 document.getElementById('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
  document.querySelectorAll('#chips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');cat=c.dataset.v});
 document.getElementById('urgs').addEventListener('click',e=>{const u=e.target.closest('.urg');if(!u)return;
- document.querySelectorAll('.urg').forEach(x=>x.classList.remove('on'));u.classList.add('on');urg=u.dataset.v});
-let nphoto=0;
-document.getElementById('fi').addEventListener('change',e=>{
-  const fs=[...e.target.files].slice(0,4);nphoto=fs.length;
+ document.querySelectorAll('#urgs .urg').forEach(x=>x.classList.remove('on'));u.classList.add('on');urg=u.dataset.v});
+document.getElementById('fi').addEventListener('change',async e=>{
+  const fs=[...e.target.files].slice(0,4);photos=[];
   const th=document.getElementById('thumbs');th.innerHTML='';
-  fs.forEach(f=>{const img=new Image();img.src=URL.createObjectURL(f);th.appendChild(img)});
+  for(const f of fs){
+    const d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+    if(typeof d==='string'&&d.length<4e6){photos.push(d);const img=new Image();img.src=d;th.appendChild(img)}
+  }
 });
-function send(){
+async function send(){
+  if(!token){show('access');return}
   const d=document.getElementById('desc').value.trim();
   if(!d){alert("Merci de décrire le problème.");return}
-  const t=tickets();const id="#"+String(100+t.length+MOCK[lot].length+1);
-  const now=new Date().toLocaleDateString('fr-FR');
-  const tk={id,cat,urg,desc:d,photos:nphoto,date:now,status:"Reçu",prov:"",planned:""};
-  t.push(tk);save(t);
-  document.getElementById('okRef').textContent="Ticket "+id;
-  document.getElementById('okTxt').textContent="Transmis à la gestion le "+now+". Réponse sous 48 h (24 h si urgent).";
-  document.getElementById('desc').value='';document.getElementById('thumbs').innerHTML='';nphoto=0;
-  render();show('ok');
+  document.getElementById('btnSend').disabled=true;
+  try{
+    const r=await api('/api/monlot/ticket',{token,category:cat,urgency:urg,description:d,photos});
+    const now=new Date().toLocaleDateString('fr-FR');
+    document.getElementById('okRef').textContent="Ticket "+r.id;
+    document.getElementById('okTxt').textContent="Transmis à la gestion le "+now+". Réponse sous 48 h (24 h si urgent).";
+    document.getElementById('desc').value='';document.getElementById('thumbs').innerHTML='';photos=[];
+    await render();show('ok');
+  }catch(e){alert(e.message)}finally{document.getElementById('btnSend').disabled=false}
 }
 function item(t){
-  return '<div class="row tl"><span class="ic" style="background:var(--'+(t.status==="Résolu"?'ok':t.status==="Reçu"?'muted':'warn')+')"></span>'+
-  '<span><b>'+esc(t.id)+'</b> — '+esc(t.cat)+'<br><span class="muted">'+esc(t.desc)+' · '+esc(t.date)+(t.prov?' · Intervenant : '+esc(t.prov):'')+(t.planned?' · Prévu : '+esc(t.planned):'')+(t.closed?' · Terminé : '+esc(t.closed):'')+'</span></span>'+
+  return '<div class="row tl"><span class="ic" style="background:var(--'+(t.status==="Résolu"?'ok':(t.status==="Reçu"||t.status==="En attente validation")?'muted':'warn')+')"></span>'+
+  '<span><b>'+esc(t.id)+'</b> — '+esc(t.cat)+(t.urg?' <span class="muted">('+esc(t.urg)+')</span>':'')+'<br><span class="muted">'+esc(t.desc||'')+' · '+esc(t.date)+(t.prov?' · Intervenant : '+esc(t.prov):'')+(t.planned?' · Prévu : '+esc(t.planned):'')+(t.closed?' · Terminé : '+esc(t.closed):'')+(t.photos?' · '+t.photos+' photo(s)':'')+'</span></span>'+
   '<span class="st"><span class="badge '+badge(t.status)+'">'+esc(t.status)+'</span></span></div>';
 }
-function render(){
-  const m=MOCK[lot]||[],t=tickets();
-  const cur=m.concat(t).filter(x=>x.status!=="Résolu"),past=m.concat(t).filter(x=>x.status==="Résolu");
+let cache=[];
+async function render(){
+  try{const r=await api('/api/monlot/tickets?token='+encodeURIComponent(token));cache=r.tickets}
+  catch(e){/* on garde le cache en cas d'erreur réseau */}
+  const cur=cache.filter(t=>t.status!=="Résolu"),past=cache.filter(t=>t.status==="Résolu");
   document.getElementById('curList').innerHTML=cur.length?cur.map(item).join(''):'<p class="muted">Aucune intervention en cours.</p>';
   document.getElementById('pastList').innerHTML=past.length?past.map(item).join(''):'<p class="muted">Aucune intervention passée.</p>';
 }

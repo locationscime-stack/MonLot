@@ -1,0 +1,9 @@
+{
+  "name": "monlot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MonLot — espace locataires SCI Meyer (zéro dépendance)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
