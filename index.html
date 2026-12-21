@@ -319,6 +319,7 @@ async function render(){
   document.getElementById('pastList').innerHTML=past.length?past.map(item).join(''):'<p class="muted">Aucune intervention passée.</p>';
   if(cache.some(t=>t.isNew)){api('/api/monlot/seen',{token}).catch(()=>{})} // point « nouveau » levé une fois consulté
 }
+setInterval(()=>{if(token)render()},30000); // les interventions de la gestion apparaissent sans rechargement (pastille « Nouveau »)
 </script>
 <div class="qsafe" title="Données chiffrées AES-256-GCM — cryptographie résistante au quantique" onclick="void 0">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
