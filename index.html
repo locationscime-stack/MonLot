@@ -56,6 +56,13 @@ textarea{min-height:90px;resize:vertical}
 .ok-box .ref{color:var(--primary);font-weight:600;margin-bottom:8px}
 .ok-box p{font-size:14px;color:var(--text2)}
 .page{display:none}.page.on{display:block}
+.attest{font-family:'Segoe UI',Roboto,sans-serif;color:#111;padding:8px 4px;line-height:1.6}
+.attest h2{color:#111;font-size:18px;margin-bottom:18px}
+.attest .sig{margin-top:28px;text-align:right;font-size:13px}
+.attest table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+.attest th,.attest td{border:1px solid #999;padding:6px 8px;text-align:left}
+.attest th{background:#eee}
+@media print{body{background:#fff}header,nav,.bottom-bar,footer,.btn,.btn2{display:none!important}.page{display:none!important}#p-attest{display:block!important}.attest{padding:0}}
 .err{color:var(--danger);font-size:12px;margin-top:6px;display:none}
 </style>
 </head>
@@ -65,6 +72,7 @@ textarea{min-height:90px;resize:vertical}
   <nav id="nav" style="display:none">
     <button data-p="new">Nouvelle demande</button>
     <button data-p="current" class="on">En cours</button>
+    <button data-p="pay">Paiements</button>
     <button data-p="past">Historique</button>
   </nav>
 </header>
@@ -132,6 +140,23 @@ textarea{min-height:90px;resize:vertical}
   <button class="btn2" onclick="logout()">Quitter</button>
 </section>
 
+<section class="page" id="p-pay">
+  <h1>Mes paiements</h1>
+  <p class="lead" id="lead3"></p>
+  <div class="panel">
+    <h2>3 derniers mois</h2>
+    <div id="payList"></div>
+  </div>
+  <button class="btn" id="btnAttest" onclick="attest()">Générer mon attestation de loyer</button>
+  <button class="btn2" onclick="show('current')">Retour</button>
+</section>
+
+<section class="page" id="p-attest">
+  <div class="panel" style="background:#fff;color:#111;border-radius:12px" id="attestBox"></div>
+  <button class="btn" onclick="window.print()">Imprimer / PDF</button>
+  <button class="btn2" onclick="show('pay')">Retour</button>
+</section>
+
 <section class="page" id="p-past">
   <h1>Historique des interventions</h1>
   <p class="lead">Interventions terminées de votre logement.</p>
@@ -187,7 +212,8 @@ async function login(){
 function logout(){token=null;info=null;document.getElementById('nav').style.display='none';show('access')}
 function show(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('on'));document.getElementById('p-'+p).classList.add('on');
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));window.scrollTo(0,0);
- if(token&&(p==='current'||p==='past'))render();}
+ if(token&&(p==='current'||p==='past'))render();
+ if(token&&p==='pay')loadPay();}
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.p)});
 document.getElementById('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;
  document.querySelectorAll('#chips .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');cat=c.dataset.v});
@@ -201,6 +227,36 @@ document.getElementById('fi').addEventListener('change',async e=>{
     if(typeof d==='string'&&d.length<4e6){photos.push(d);const img=new Image();img.src=d;th.appendChild(img)}
   }
 });
+let PAY=null;
+async function loadPay(){
+  try{PAY=await api('/api/monlot/payments?token='+encodeURIComponent(token))}
+  catch(e){document.getElementById('payList').innerHTML='<p class="muted">'+esc(e.message)+'</p>';PAY=null;return}
+  document.getElementById('lead3').textContent=PAY.addr;
+  document.getElementById('payList').innerHTML=PAY.months.map(m=>{
+    const cls=m.status==='Payé'?'b-ok':m.status==='Partiel'?'b-w':'b-d';
+    const label=new Date(m.month+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+    return '<div class="row tl"><b style="text-transform:capitalize">'+esc(label)+'</b><span class="st"><span class="badge '+cls+'">'+esc(m.status)+'</span></span></div>';
+  }).join('');
+  document.getElementById('btnAttest').disabled=!PAY.canAttest;
+  document.getElementById('btnAttest').style.opacity=PAY.canAttest?'1':'.5';
+}
+async function attest(){
+  if(!PAY||!PAY.canAttest)return;
+  const sci=PAY.sci==='MR'?'SCI Meyer Romain':'SCI Meyer Bertrand';
+  const d=new Date().toLocaleDateString('fr-FR');
+  const rows=PAY.months.map(m=>{
+    const label=new Date(m.month+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+    return '<tr><td style="text-transform:capitalize">'+esc(label)+'</td><td>'+m.paye.toLocaleString('fr-FR',{minimumFractionDigits:2})+' €</td></tr>';
+  }).join('');
+  document.getElementById('attestBox').innerHTML='<div class="attest">'+
+   '<h2>Attestation de paiement de loyer</h2>'+
+   '<p>Je soussigné, gérant de la <b>'+sci+'</b>, atteste avoir reçu de <b>'+esc(PAY.tenant)+'</b>, locataire du logement situé '+esc(PAY.addr)+', le règlement intégral des loyers et charges pour les trois derniers mois :</p>'+
+   '<table><thead><tr><th>Mois</th><th>Montant encaissé</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+   '<p>Soit un loyer mensuel de '+(PAY.loyer+PAY.charges).toLocaleString('fr-FR',{minimumFractionDigits:2})+' € (loyer '+PAY.loyer.toLocaleString('fr-FR',{minimumFractionDigits:2})+' € + charges '+PAY.charges.toLocaleString('fr-FR',{minimumFractionDigits:2})+' €).</p>'+
+   '<p>Cette attestation est délivrée à l\'intéressé(e) pour faire valoir ce que de droit.</p>'+
+   '<div class="sig">Fait le '+d+'<br>Le gérant</div></div>';
+  show('attest');
+}
 async function send(){
   if(!token){show('access');return}
   const d=document.getElementById('desc').value.trim();
